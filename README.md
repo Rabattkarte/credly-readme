@@ -8,6 +8,8 @@ The action checks each distinct image through GitHub's image proxy. If the origi
 
 ## Setup
 
+GitHub Enterprise Server is not supported: image checks require GitHub.com's image proxy (`camo.githubusercontent.com`).
+
 Copy these two lines into your default branch README. Use exactly one pair. The action replaces everything between the literal markers, even in code blocks.
 
 ```md
