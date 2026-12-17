@@ -1,6 +1,6 @@
 # Credly README Sync
 
-Show public Credly badges in your GitHub README. Each image links to its verification page. The action runs on Node.js 24 with no package dependencies or checkout step.
+Show public Credly badges in your GitHub README. Each image links to its verification page. The action runs on Node.js 24 with no package dependencies or checkout step. It checks images through GitHub's image proxy and uses a Credly-hosted size variant if the original does not render.
 
 <a href="https://www.credly.com/badges/b496c8fb-f3db-45dd-becb-b2dfe01c28cb/public_url"><img src="https://images.credly.com/images/80d8a06a-c384-42bf-ad36-db81bce5adce/blob" alt="CompTIA Security+ ce Certification" width="80" height="80"></a>
 
@@ -43,7 +43,9 @@ Use trusted workflows only. The action commits directly to the default branch, s
 
 ## Troubleshooting
 
-The action checks up to 100 pages within a 60-second network budget. Empty, incomplete or invalid feeds and ambiguous markers stop the update. Check your profile visibility and marker count. If you remove every badge, clear the section manually.
+The action checks up to 100 pages and the selected badge images within a 60-second network budget. Empty, incomplete or invalid feeds, unavailable images and ambiguous markers stop the update. Check your profile visibility and marker count. If you remove every badge, clear the section manually.
+
+Credly's resized images can expire or redirect to an unusable original, so a badge can break between runs. Rerun the action to check other variants. If no variant works, the action reports an error and leaves the README unchanged. Image checking requires GitHub.com's Markdown API and image proxy.
 
 Unchanged output creates no commit. If the README changes during a run, GitHub can reject the write. Check the current README before rerunning. The token goes only to GitHub.
 
