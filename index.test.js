@@ -71,6 +71,17 @@ test('select a working Credly variant and probe duplicate images only once', asy
   assert.equal(calls.length, 4)
   assert.equal(item.image_url, 'https://images.credly.com/images/a.png')
 })
+test('preserve working originals and select variants independently', async () => {
+  const first = feed(1).data[0]
+  const second = { ...feed(2).data[0], image_url: 'https://images.credly.com/images/b.png' }
+  async function api(url, options, format) {
+    if (format === 'text') return markdownResponse(options)
+    return url.endsWith('/0/0') || url.endsWith('/1/1')
+  }
+  const result = await selectImages([first, second], api, env.GITHUB_API_URL, {})
+  assert.equal(result[0].image_url, first.image_url)
+  assert.equal(result[1].image_url, 'https://images.credly.com/size/80x80/images/b.png')
+})
 test('do not write the README if no image variant works', async () => {
   let writes = 0
   async function api(url, options, format) {
