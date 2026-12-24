@@ -2,13 +2,9 @@
 
 Show public Credly badges in your GitHub README. Each image links to its verification page. The action runs on Node.js 24 with no package dependencies or checkout step.
 
-The action checks each distinct image through GitHub's image proxy. If the original does not render, it tries Credly-hosted resized versions, without storing image files or using an additional third-party image service. The `size` input controls the displayed dimensions, not which source variant is selected.
-
 <a href="https://www.credly.com/badges/b496c8fb-f3db-45dd-becb-b2dfe01c28cb/public_url"><img src="https://images.credly.com/images/80d8a06a-c384-42bf-ad36-db81bce5adce/blob" alt="CompTIA Security+ ce Certification" width="80" height="80"></a>
 
 ## Setup
-
-GitHub Enterprise Server is not supported: image checks require GitHub.com's image proxy (`camo.githubusercontent.com`).
 
 Copy these two lines into your default branch README. Use exactly one pair. The action replaces everything between the literal markers, even in code blocks.
 
@@ -41,19 +37,18 @@ jobs:
 | username | Required | Credly profile slug |
 | size | 80 | Square image width and height in pixels |
 | limit | 0 | All public accepted badges, including expired ones. Use a positive integer for the newest N by issue date. |
+| image-fallback | false | On GitHub.com, try resized Credly URLs when the original is unavailable through GitHub’s image proxy. |
 | token | github.token | Token with contents write access to the current repository |
 
 Use trusted workflows only. The action commits directly to the default branch, so branch rules must allow that write. For a fixed version replace `v1` with a reviewed full commit SHA from a release.
 
-For more frequent checks, replace the daily schedule with `17 */6 * * *` to run every six hours. GitHub may delay scheduled runs.
-
 ## Troubleshooting
 
-The action checks up to 100 pages and the selected badge images within a 60-second network budget. Empty, incomplete or invalid feeds, unavailable images and ambiguous markers stop the update. Check your profile visibility and marker count. If you remove every badge, clear the section manually.
+The action checks up to 100 pages within a 60-second network budget. Empty, incomplete or invalid feeds and ambiguous markers stop the update. If you remove every badge, clear the section manually.
 
-Credly's resized images can expire or redirect to an unusable original, so a badge can break between runs. GitHub's image cache can also delay detection. Rerun the action to check other variants. If no variant works, the action reports an error and leaves the README unchanged.
+For badges that load on Credly but appear broken on GitHub.com, add `image-fallback: 'true'` under `with`. Some originals, such as the [Vault Technical Sales Intermediate badge](https://www.credly.com/badges/c5ff3a65-945a-444a-8dd3-48a61c0e377d/public_url), are served as generic binary data and rejected by GitHub's image proxy. The action prefers the original and tries Credly-hosted resized images when needed. The `size` input still controls display dimensions. GitHub Enterprise Server uses original URLs.
 
-Image checking requires GitHub.com's Markdown API and image proxy, and adds network requests to the shared deadline. It checks the proxy's response and image content type, not the image's contents. A successful check does not guarantee future availability.
+Image checks have up to ten seconds and leave time for the README write. If the proxy, Markdown API, or all candidates for a badge fail, the action warns, keeps a recognized existing variant or the original URL, and continues the sync. The checks verify image delivery and content type. Resized artwork can differ in appearance, and proxy caching can affect results.
 
 Unchanged output creates no commit. If the README changes during a run, GitHub can reject the write. Check the current README before rerunning. The token goes only to GitHub.
 
