@@ -141,6 +141,41 @@ test('keep completed image choices when a later Markdown batch fails', async t =
   assert.equal(result[0].image_url, 'https://images.credly.com/size/80x80/images/badge-0.png')
   assert.equal(result[50].image_url, items[50].image_url)
 })
+test('a stalled Markdown request loses its probe budget before the README write', async t => {
+  t.mock.method(console, 'warn', () => {})
+  const deadlines = []
+  t.mock.method(AbortSignal, 'timeout', milliseconds => {
+    const controller = new AbortController()
+    deadlines.push({ milliseconds, controller })
+    return controller.signal
+  })
+  let probeAborted = false
+  const writes = []
+  t.mock.method(global, 'fetch', async (target, options) => {
+    if (target.startsWith('https://www.credly.com/'))
+      return Response.json(feed(Number(new URL(target).searchParams.get('page'))))
+    if (target.endsWith('/readme')) return Response.json({
+      path: 'README.md', type: 'file', sha: 'old', encoding: 'base64',
+      content: Buffer.from(markers).toString('base64')
+    })
+    if (target === 'https://api.github.com/markdown') {
+      for (const { milliseconds, controller } of deadlines)
+        if (milliseconds <= 10000) controller.abort(new DOMException('Probe timed out', 'TimeoutError'))
+      probeAborted = options.signal.aborted
+      throw options.signal.reason ?? new Error('Probe was still running after its budget')
+    }
+    assert.equal(target, 'https://api.github.com/repos/owner/repo/contents/README.md')
+    assert.equal(options.method, 'PUT')
+    assert.equal(probeAborted, true, 'The Markdown request must be aborted within its 10-second budget before writing')
+    assert.equal(options.signal.aborted, false)
+    writes.push(JSON.parse(options.body))
+    return Response.json({})
+  })
+  await run({ ...env, 'INPUT_IMAGE-FALLBACK': 'true' })
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0].sha, 'old')
+  assert.ok(Buffer.from(writes[0].content, 'base64').toString().includes(feed(2).data[0].image_url))
+})
 test('reject missing, reversed and duplicate markers', () => {
   for (const text of ["", markers + markers, "<!--END_SECTION:badges--><!--START_SECTION:badges-->"])
     assert.throws(() => update(text, [], 80, 0), /marker/)
